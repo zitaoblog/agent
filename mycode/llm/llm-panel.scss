@@ -1,0 +1,71 @@
+@use '../../src/ui/scss/colors.scss' as *;
+
+#llm-panel {
+    flex: 0 0 25%;
+    width: 25%;
+    min-width: 280px;
+    height: 100%;
+    display: flex;
+    flex-direction: column;
+    border-left: 1px solid $bcg-darker;
+    background-color: $bcg-dark;
+}
+
+#llm-header {
+    padding: 10px;
+    color: $text-primary;
+    background-color: $bcg-darker;
+}
+
+#llm-messages {
+    flex: 1;
+    margin: 8px;
+    resize: none;
+}
+
+#llm-graph {
+    flex: 1;
+    margin: 8px;
+    min-height: 160px;
+}
+
+#llm-footer {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+}
+
+#llm-extras {
+    display: flex;
+    gap: 8px;
+    padding: 8px;
+}
+
+#llm-toggle-graph {
+    width: 84px;
+}
+
+#llm-input {
+    flex: 1;
+}
+
+#llm-send {
+    width: 72px;
+}
+
+#llm-run {
+    width: 96px;
+}
+
+#llm-tasks-header {
+    padding: 8px 10px;
+    color: $text-primary;
+    border-top: 1px solid $bcg-darker;
+}
+
+#llm-tasks {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 8px 10px;
+}
