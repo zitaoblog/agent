@@ -48,6 +48,12 @@ class RightToolbar extends Container {
             class: 'right-toolbar-button'
         });
 
+        const firstPerson = new Button({
+            id: 'right-toolbar-fps',
+            class: 'right-toolbar-button',
+            text: 'V'
+        });
+
         const colorPanel = new Button({
             id: 'right-toolbar-color-panel',
             class: 'right-toolbar-toggle'
@@ -75,6 +81,7 @@ class RightToolbar extends Container {
         this.append(new Element({ class: 'right-toolbar-separator' }));
         this.append(cameraFrameSelection);
         this.append(cameraReset);
+        this.append(firstPerson);
         this.append(colorPanel);
         this.append(new Element({ class: 'right-toolbar-separator' }));
         this.append(options);
@@ -95,6 +102,14 @@ class RightToolbar extends Container {
         showHideSplats.on('click', () => events.fire('camera.toggleOverlay'));
         cameraFrameSelection.on('click', () => events.fire('camera.focus'));
         cameraReset.on('click', () => events.fire('camera.reset'));
+        firstPerson.on('click', () => events.fire('camera.fps'));
+
+        events.on('camera.fps', () => {
+            firstPerson.class.add('active');
+        });
+        events.on('camera.reset', () => {
+            firstPerson.class.remove('active');
+        });
         colorPanel.on('click', () => events.fire('colorPanel.toggleVisible'));
         options.on('click', () => events.fire('viewPanel.toggleVisible'));
 

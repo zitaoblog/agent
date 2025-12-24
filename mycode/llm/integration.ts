@@ -79,9 +79,15 @@ const initLLM = (events: Events) => {
         }
     });
 
+    const getApiBase = () => {
+        const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+        const host = location.hostname || 'localhost';
+        return isHttp ? `${location.protocol}//${host}:3005` : 'http://localhost:3005';
+    };
+
     events.function('llm.saveApiKey', async (key: string) => {
         try {
-            const apiBase = `${location.protocol}//${location.hostname}:3002`;
+            const apiBase = getApiBase();
             const res = await fetch(`${apiBase}/api/key`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
@@ -96,7 +102,7 @@ const initLLM = (events: Events) => {
     events.function('llm.qwenPlusProxy', async (payload: { graphJson?: any, userText?: string }) => {
         try {
             const selected_points = events.invoke('llm.selectedPointsWorld') as Array<[number, number, number]>;
-            const apiBase = `${location.protocol}//${location.hostname}:3002`;
+            const apiBase = getApiBase();
             const res = await fetch(`${apiBase}/api/qwen`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },

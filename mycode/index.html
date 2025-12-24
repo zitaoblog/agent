@@ -15,7 +15,9 @@
         <!-- Dev cache control and SW handling -->
         <script>
             (async () => {
-                const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
+                const params = new URLSearchParams(location.search);
+                const swOff = params.get('sw') === 'off';
+                const isLocal = /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || swOff;
                 const sw = navigator.serviceWorker;
 
                 if (isLocal && 'caches' in window) {
@@ -32,33 +34,30 @@
                     } catch (e) {
                         console.log('dev cache clear failed', e);
                     }
-                } else if (sw) {
+                } else if (sw && !swOff) {
                     sw.register('./sw.js')
                         .then(reg => console.log('service worker registered', reg))
                         .catch(err => console.log('failed to register service worker', err));
                 }
 
                 const loadApp = () => {
-                    if (isLocal) {
-                        const l = document.createElement('link');
-                        l.rel = 'stylesheet';
-                        const ts = Date.now();
-                        l.href = `./index.css?ts=${ts}`;
-                        document.head.appendChild(l);
-                    } else {
-                        const l = document.createElement('link');
-                        l.rel = 'stylesheet';
-                        l.href = './index.css';
-                        document.head.appendChild(l);
-                    }
+                    const l = document.createElement('link');
+                    l.rel = 'stylesheet';
+                    const ts = Date.now();
+                    l.href = `./index.css?ts=${ts}`;
+                    (document.head || document.documentElement).appendChild(l);
+
                     const s = document.createElement('script');
                     s.type = 'module';
-                    const ts = Date.now();
-                    s.src = `./index.js${isLocal ? `?ts=${ts}` : ''}`;
-                    document.body.appendChild(s);
+                    s.src = `./index.js?ts=${ts}`;
+                    (document.head || document.documentElement).appendChild(s);
                 };
 
-                loadApp();
+                if (document.body) {
+                    loadApp();
+                } else {
+                    window.addEventListener('DOMContentLoaded', loadApp, { once: true });
+                }
             })();
         </script>
     </head>

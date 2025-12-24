@@ -2,7 +2,7 @@ import './ui/scss/style.scss';
 import { version as pcuiVersion, revision as pcuiRevision } from '@playcanvas/pcui';
 import { version as engineVersion, revision as engineRevision } from 'playcanvas';
 
-import { main } from './main';
+import { main } from '../mycode/main';
 import { version as appVersion } from '../package.json';
 
 // print out versions of dependent packages

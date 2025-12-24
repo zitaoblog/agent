@@ -50,7 +50,7 @@ const application = {
         copyAndWatch({
             targets: [
                 {
-                    src: 'src/index.html',
+                    src: 'mycode/index.html',
                     transform: (contents, filename) => {
                         return contents.toString().replace('__BASE_HREF__', HREF);
                     }
@@ -60,8 +60,8 @@ const application = {
                 { src: 'static/images', dest: 'static' },
                 { src: 'static/icons', dest: 'static' },
                 { src: 'static/lib', dest: 'static' },
-                { src: 'static/env/VertebraeHDRI_v1_512.png', dest: 'static/env' }
-                ,{ src: 'point_cloud_playroom.ply' }
+                { src: 'static/env/VertebraeHDRI_v1_512.png', dest: 'static/env' },
+                { src: 'data', dest: '', destFilename: 'data' }
             ]
         }),
         alias({

@@ -109701,6 +109701,7 @@ const registerEditorEvents = (events, editHistory, scene) => {
             });
         }
     });
+    let isFPS = false;
     events.on('camera.reset', () => {
         const { initialAzim, initialElev, initialZoom } = scene.config.controls;
         const x = Math.sin(initialAzim * Math.PI / 180) * Math.cos(initialElev * Math.PI / 180);
@@ -109708,6 +109709,14 @@ const registerEditorEvents = (events, editHistory, scene) => {
         const z = Math.cos(initialAzim * Math.PI / 180) * Math.cos(initialElev * Math.PI / 180);
         const zoom = initialZoom;
         scene.camera.setPose(new Vec3(x * zoom, y * zoom, z * zoom), new Vec3(0, 0, 0));
+        isFPS = false;
+    });
+    events.on('camera.fps', () => {
+        const minZoom = scene.config.controls.minZoom;
+        scene.camera.setFocalPoint(new Vec3(0, 0, 0), 0);
+        scene.camera.setAzimElev(0, 0, 0);
+        scene.camera.setDistance(minZoom, 0);
+        isFPS = true;
     });
     // handle camera align events
     events.on('camera.align', (axis) => {
@@ -110047,6 +110056,9 @@ const registerEditorEvents = (events, editHistory, scene) => {
     events.on('view.setBands', (value) => {
         setViewBands(value);
     });
+    events.function('camera.isFPS', () => {
+        return isFPS;
+    });
     events.function('camera.getPose', () => {
         const camera = scene.camera;
         const position = camera.entity.getPosition();
@@ -110057,7 +110069,24 @@ const registerEditorEvents = (events, editHistory, scene) => {
         };
     });
     events.on('camera.setPose', (pose, speed = 1) => {
-        scene.camera.setPose(pose.position, pose.target, speed);
+        if (isFPS) {
+            const p = scene.camera.entity.getPosition();
+            const dx = pose.target.x - p.x;
+            const dy = pose.target.y - p.y;
+            const dz = pose.target.z - p.z;
+            const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (l > 1e-6) {
+                const azim = Math.atan2(-dx / l, -dz / l) * 180 / Math.PI;
+                const elev = Math.asin(dy / l) * 180 / Math.PI;
+                const fp = scene.camera.focalPoint;
+                scene.camera.setFocalPoint(fp, speed);
+                scene.camera.setAzimElev(azim, elev, speed);
+                scene.camera.setDistance(scene.config.controls.minZoom, 0);
+            }
+        }
+        else {
+            scene.camera.setPose(pose.position, pose.target, speed);
+        }
     });
     // hack: fire events to initialize UI
     events.fire('camera.fov', scene.camera.fov);
@@ -125583,6 +125612,11 @@ class RightToolbar extends Container {
             id: 'right-toolbar-camera-origin',
             class: 'right-toolbar-button'
         });
+        const firstPerson = new Button({
+            id: 'right-toolbar-fps',
+            class: 'right-toolbar-button',
+            text: 'V'
+        });
         const colorPanel = new Button({
             id: 'right-toolbar-color-panel',
             class: 'right-toolbar-toggle'
@@ -125606,6 +125640,7 @@ class RightToolbar extends Container {
         this.append(new Element$1({ class: 'right-toolbar-separator' }));
         this.append(cameraFrameSelection);
         this.append(cameraReset);
+        this.append(firstPerson);
         this.append(colorPanel);
         this.append(new Element$1({ class: 'right-toolbar-separator' }));
         this.append(options);
@@ -125623,6 +125658,13 @@ class RightToolbar extends Container {
         showHideSplats.on('click', () => events.fire('camera.toggleOverlay'));
         cameraFrameSelection.on('click', () => events.fire('camera.focus'));
         cameraReset.on('click', () => events.fire('camera.reset'));
+        firstPerson.on('click', () => events.fire('camera.fps'));
+        events.on('camera.fps', () => {
+            firstPerson.class.add('active');
+        });
+        events.on('camera.reset', () => {
+            firstPerson.class.remove('active');
+        });
         colorPanel.on('click', () => events.fire('colorPanel.toggleVisible'));
         options.on('click', () => events.fire('viewPanel.toggleVisible'));
         events.on('camera.mode', (mode) => {
@@ -127383,10 +127425,21 @@ class LLMPanel extends Container {
         const footer = new Container({ id: 'llm-footer' });
         footer.append(input);
         footer.append(send);
+        input.dom.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                const val = input.value?.trim();
+                if (val) {
+                    e.preventDefault();
+                    send.dom.click();
+                }
+            }
+        });
         const extras = new Container({ id: 'llm-extras' });
+        const highlightGraph = new Button({ id: 'llm-highlight-graph', text: '高亮JSON物体' });
         extras.append(loadExample);
         extras.append(toggleGraph);
         extras.append(runQwen);
+        extras.append(highlightGraph);
         this.append(header);
         this.append(messages);
         this.append(graph);
@@ -127399,16 +127452,223 @@ class LLMPanel extends Container {
             messages.value = prev ? `${prev}\n[${role}] ${content}` : `[${role}] ${content}`;
             messages.dom.scrollTop = messages.dom.scrollHeight;
         };
+        let highlightPts = [];
+        let highlightIdx = 0;
+        let blinkTimer = null;
+        let blinkSplat = null;
+        const startBlink = (s) => {
+            blinkSplat = s;
+            if (!blinkTimer) {
+                blinkTimer = window.setInterval(() => {
+                    if (!blinkSplat)
+                        return;
+                    const t = performance.now();
+                    const a = 0.5 + 0.5 * Math.sin(t * 0.006283);
+                    blinkSplat.selectionAlpha = a;
+                    const scene = window.scene;
+                    if (scene)
+                        scene.forceRender = true;
+                }, 50);
+            }
+        };
+        const selectRectAround = (tx, ty, tz, sizePx = 64) => {
+            const scene = window.scene;
+            if (!scene)
+                return;
+            const p = new Vec3(tx, ty, tz);
+            const s = new Vec3();
+            scene.camera.worldToScreen(p, s);
+            const { width, height } = scene.targetSize;
+            const dx = sizePx / width;
+            const dy = sizePx / height;
+            scene.events.fire('select.rect', 'set', { start: { x: s.x - dx, y: s.y - dy }, end: { x: s.x + dx, y: s.y + dy } });
+        };
+        const adaptCenter = (x, y, z) => {
+            // 根据你的反馈：X/Y 取负，Z 保持；不处理旋转
+            return [-x, -y, z];
+        };
+        const selectNearestTo = (tx, ty, tz, meta) => {
+            const scene = window.scene;
+            if (!scene)
+                return;
+            const target = new Vec3(tx, ty, tz);
+            const tmp = new Vec3();
+            let nearest = null;
+            let dmin = Infinity;
+            const splats = scene.getElementsByType(ElementType.splat);
+            for (let i = 0; i < splats.length; i++) {
+                const s = splats[i];
+                if (!s.visible)
+                    continue;
+                const c = s.worldBound.center;
+                const d = tmp.sub2(c, target).length();
+                if (d < dmin) {
+                    dmin = d;
+                    nearest = s;
+                }
+            }
+            if (nearest) {
+                events.fire('selection', nearest);
+                selectRectAround(tx, ty, tz, 64);
+                if (meta && (meta.id !== undefined || meta.category !== undefined)) {
+                    const cx = meta.center ? meta.center[0] : tx;
+                    const cy = meta.center ? meta.center[1] : ty;
+                    const cz = meta.center ? meta.center[2] : tz;
+                    appendMessage('系统', `高亮对象: id=${meta.id ?? '-'} category=${meta.category ?? '-'} center=(${cx.toFixed(6)}, ${cy.toFixed(6)}, ${cz.toFixed(6)})`);
+                }
+                else {
+                    appendMessage('系统', `高亮对象: center=(${tx.toFixed(6)}, ${ty.toFixed(6)}, ${tz.toFixed(6)})`);
+                }
+                startBlink(nearest);
+            }
+        };
+        let thinkingTimer = null;
         const setBusy = (busy) => {
             input.enabled = !busy;
             send.enabled = !busy;
             runQwen.enabled = !busy;
             loadExample.enabled = !busy;
-            header.text = busy ? '大模型（运行中）' : '大模型';
+            if (busy) {
+                if (!thinkingTimer) {
+                    let dots = 0;
+                    thinkingTimer = window.setInterval(() => {
+                        dots = (dots + 1) % 4;
+                        header.text = `大模型（思考中${'.'.repeat(dots)}）`;
+                    }, 400);
+                }
+            }
+            else {
+                if (thinkingTimer) {
+                    clearInterval(thinkingTimer);
+                    thinkingTimer = null;
+                }
+                header.text = '大模型';
+            }
         };
         events.function('llm.appendMessage', (role, content) => {
             appendMessage(role, content);
         });
+        const extractTargets = (root) => {
+            const items = [];
+            const isVec3 = (a) => Array.isArray(a) && a.length === 3 && typeof a[0] === 'number' && typeof a[1] === 'number' && typeof a[2] === 'number';
+            const visitObj = (obj) => {
+                if (!obj || typeof obj !== 'object')
+                    return;
+                const c = obj.center;
+                if (isVec3(c)) {
+                    items.push({ pos: [c[0], c[1], c[2]], id: obj.id, category: obj.category, name: obj.name });
+                }
+                const childKeys = ['children', 'nodes', 'objects', 'items', 'elements', 'list'];
+                for (let i = 0; i < childKeys.length; i++) {
+                    const arr = obj[childKeys[i]];
+                    if (Array.isArray(arr)) {
+                        for (let j = 0; j < arr.length; j++)
+                            visitObj(arr[j]);
+                    }
+                }
+                for (const key in obj) {
+                    const val = obj[key];
+                    if (val && typeof val === 'object' && !Array.isArray(val))
+                        visitObj(val);
+                }
+            };
+            if (Array.isArray(root)) {
+                for (let i = 0; i < root.length; i++)
+                    visitObj(root[i]);
+            }
+            else {
+                visitObj(root);
+            }
+            const seenId = new Set();
+            const seenPos = new Set();
+            const out = [];
+            for (let i = 0; i < items.length; i++) {
+                const it = items[i];
+                if (it.id !== undefined && it.id !== null) {
+                    if (seenId.has(it.id))
+                        continue;
+                    seenId.add(it.id);
+                    out.push(it);
+                }
+                else {
+                    const p = it.pos;
+                    const k = `${Math.round(p[0] * 1000)},${Math.round(p[1] * 1000)},${Math.round(p[2] * 1000)}`;
+                    if (seenPos.has(k))
+                        continue;
+                    seenPos.add(k);
+                    out.push(it);
+                }
+            }
+            return out;
+        };
+        // Shared function for streaming and hiding JSON
+        const streamLLM = async (text, graphJson) => {
+            const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+            const host = location.hostname || 'localhost';
+            const apiBase = isHttp ? `${location.protocol}//${host}:3005` : 'http://localhost:3005';
+            const response = await fetch(`${apiBase}/api/qwen`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify({ scene_graph: graphJson, userText: text })
+            });
+            if (!response.ok)
+                throw new Error(response.statusText);
+            if (!response.body)
+                throw new Error('No response body');
+            const reader = response.body.getReader();
+            const decoder = new TextDecoder();
+            let fullText = '';
+            let displayedText = '';
+            const prev = messages.value || '';
+            messages.value = prev ? `${prev}\n[LLM] ` : `[LLM] `;
+            while (true) {
+                const { done, value } = await reader.read();
+                if (done)
+                    break;
+                const chunk = decoder.decode(value, { stream: true });
+                fullText += chunk;
+                // Hide JSON logic
+                const jsonMarkerIndex = fullText.indexOf('```json');
+                if (jsonMarkerIndex !== -1) {
+                    const newDisplay = fullText.substring(0, jsonMarkerIndex);
+                    if (newDisplay.length > displayedText.length) {
+                        displayedText = newDisplay;
+                        messages.value = (prev ? `${prev}\n[LLM] ` : `[LLM] `) + displayedText;
+                    }
+                }
+                else {
+                    displayedText = fullText;
+                    messages.value += chunk;
+                }
+                messages.dom.scrollTop = messages.dom.scrollHeight;
+            }
+            if (!displayedText.trim()) {
+                messages.value += '任务规划完成。';
+            }
+            return fullText;
+        };
+        const parseReply = (r) => {
+            const jsonStart = r.indexOf('```json');
+            const jsonEnd = r.lastIndexOf('```');
+            if (jsonStart !== -1 && jsonEnd > jsonStart) {
+                const jsonStr = r.substring(jsonStart + 7, jsonEnd).trim();
+                try {
+                    return JSON.parse(jsonStr);
+                }
+                catch { }
+            }
+            // fallback
+            const start = r.indexOf('{');
+            const end = r.lastIndexOf('}');
+            if (start !== -1 && end !== -1) {
+                const sub = r.slice(start, end + 1);
+                try {
+                    return JSON.parse(sub);
+                }
+                catch { }
+            }
+            return null;
+        };
         send.on('click', async () => {
             const text = input.value?.trim();
             if (!text)
@@ -127428,58 +127688,108 @@ class LLMPanel extends Container {
             }
             setBusy(true);
             try {
-                const reply = await events.invoke('llm.qwenPlusProxy', { graphJson, userText: text });
-                const replyText = typeof reply === 'string' ? reply : JSON.stringify(reply);
-                appendMessage('LLM', replyText);
-                // try parse tasks from reply
-                try {
-                    const parseReply = (r) => {
-                        if (typeof r === 'string') {
-                            try {
-                                return JSON.parse(r);
-                            }
-                            catch { }
-                            const start = r.indexOf('{');
-                            const end = r.lastIndexOf('}');
-                            if (start !== -1 && end !== -1) {
-                                const sub = r.slice(start, end + 1);
-                                try {
-                                    return JSON.parse(sub);
-                                }
-                                catch { }
-                            }
-                            return null;
-                        }
-                        return r;
-                    };
-                    const parsed = parseReply(reply);
-                    if (Array.isArray(parsed?.tasks)) {
-                        // clear previous tasks
-                        while (tasksContainer.dom.firstChild) {
-                            tasksContainer.dom.removeChild(tasksContainer.dom.firstChild);
-                        }
-                        parsed.tasks.forEach((t, idx) => {
-                            const btn = new Button({ text: t.name || `任务${idx + 1}` });
+                const reply = await streamLLM(text, graphJson);
+                const parsed = parseReply(reply);
+                if (parsed?.mode === 'qa' && parsed?.qa) {
+                    while (tasksContainer.dom.firstChild) {
+                        tasksContainer.dom.removeChild(tasksContainer.dom.firstChild);
+                    }
+                    const qa = parsed.qa;
+                    const objs = Array.isArray(qa.objects) ? qa.objects : [];
+                    if (objs.length) {
+                        objs.forEach((obj, idx) => {
+                            const name = obj.name || `对象${idx + 1}`;
+                            const count = typeof obj.count === 'number' ? obj.count : (Array.isArray(obj.centers) ? obj.centers.length : 0);
+                            const btn = new Button({ text: `高亮 ${name}（${count}）` });
                             btn.on('click', () => {
-                                const target = t.target || t.coord || t.point;
-                                if (target && typeof target.x === 'number') {
-                                    const pose = events.invoke('camera.getPose');
-                                    const position = pose.position;
-                                    events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(target.x, target.y, target.z) }, 0);
-                                    appendMessage('系统', `视角定位到 (${target.x.toFixed?.(2) ?? target.x}, ${target.y.toFixed?.(2) ?? target.y}, ${target.z.toFixed?.(2) ?? target.z})`);
+                                const centers = Array.isArray(obj.centers) ? obj.centers : [];
+                                let i = 0;
+                                const go = () => {
+                                    if (i >= centers.length) {
+                                        appendMessage('系统', `${name}高亮完成`);
+                                        return;
+                                    }
+                                    const c = centers[i];
+                                    if (Array.isArray(c) && c.length === 3) {
+                                        const cc = [c[0], c[1], c[2]];
+                                        const pa = adaptCenter(cc[0], cc[1], cc[2]);
+                                        const pose = events.invoke('camera.getPose');
+                                        const position = pose.position;
+                                        events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                                        requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { center: cc }); });
+                                    }
+                                    i++;
+                                    if (i < centers.length)
+                                        setTimeout(go, 900);
+                                    else
+                                        appendMessage('系统', `${name}高亮完成`);
+                                };
+                                if (centers.length > 0) {
+                                    appendMessage('系统', `开始高亮 ${name} 共 ${centers.length} 个中心`);
+                                    go();
                                 }
-                                else if (Array.isArray(target) && target.length === 3) {
-                                    const pose = events.invoke('camera.getPose');
-                                    const position = pose.position;
-                                    events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(target[0], target[1], target[2]) }, 0);
-                                    appendMessage('系统', `视角定位到 (${target[0]}, ${target[1]}, ${target[2]})`);
+                                else {
+                                    appendMessage('系统', `${name} 无中心坐标`);
                                 }
                             });
                             tasksContainer.append(btn);
                         });
                     }
                 }
-                catch { }
+                else if (Array.isArray(parsed?.tasks)) {
+                    // clear previous tasks
+                    while (tasksContainer.dom.firstChild) {
+                        tasksContainer.dom.removeChild(tasksContainer.dom.firstChild);
+                    }
+                    const first = parsed.tasks[0];
+                    const ft = first?.target || first?.coord || first?.point;
+                    if (ft && typeof ft.x === 'number') {
+                        const pose = events.invoke('camera.getPose');
+                        const position = pose.position;
+                        const pa = adaptCenter(ft.x, ft.y, ft.z);
+                        events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                        requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: first?.id, category: first?.category, center: [ft.x, ft.y, ft.z] }); });
+                        appendMessage('系统', `已高亮任务对象 (${ft.x.toFixed?.(2) ?? ft.x}, ${ft.y.toFixed?.(2) ?? ft.y}, ${ft.z.toFixed?.(2) ?? ft.z})`);
+                    }
+                    else if (Array.isArray(ft) && ft.length === 3) {
+                        const pose = events.invoke('camera.getPose');
+                        const position = pose.position;
+                        const pa = adaptCenter(ft[0], ft[1], ft[2]);
+                        events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                        requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: first?.id, category: first?.category, center: [ft[0], ft[1], ft[2]] }); });
+                        appendMessage('系统', `已高亮任务对象 (${ft[0]}, ${ft[1]}, ${ft[2]})`);
+                    }
+                    parsed.tasks.forEach((t, idx) => {
+                        const label = t.name || `任务${idx + 1}`;
+                        const extra = [t.category, t.id].filter(v => v !== undefined && v !== null && v !== '').join(' | ');
+                        const text = extra ? `${label} (${extra})` : label;
+                        const btn = new Button({ text });
+                        btn.on('click', () => {
+                            const target = t.target || t.coord || t.point;
+                            if (target && typeof target.x === 'number') {
+                                const pose = events.invoke('camera.getPose');
+                                const position = pose.position;
+                                const pa = adaptCenter(target.x, target.y, target.z);
+                                events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                                appendMessage('系统', `视角定位到 (${target.x.toFixed?.(2) ?? target.x}, ${target.y.toFixed?.(2) ?? target.y}, ${target.z.toFixed?.(2) ?? target.z})`);
+                                requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: t?.id, category: t?.category, center: [target.x, target.y, target.z] }); });
+                            }
+                            else if (Array.isArray(target) && target.length === 3) {
+                                const pose = events.invoke('camera.getPose');
+                                const position = pose.position;
+                                const pa = adaptCenter(target[0], target[1], target[2]);
+                                events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                                appendMessage('系统', `视角定位到 (${target[0]}, ${target[1]}, ${target[2]})`);
+                                requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: t?.id, category: t?.category, center: [target[0], target[1], target[2]] }); });
+                            }
+                        });
+                        tasksContainer.append(btn);
+                    });
+                }
+            }
+            catch (err) {
+                console.error(err);
+                appendMessage('系统', `请求失败: ${err}`);
             }
             finally {
                 setBusy(false);
@@ -127487,7 +127797,9 @@ class LLMPanel extends Container {
         });
         loadExample.on('click', async () => {
             try {
-                const apiBase = `${location.protocol}//${location.hostname}:3002`;
+                const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+                const host = location.hostname || 'localhost';
+                const apiBase = isHttp ? `${location.protocol}//${host}:3005` : 'http://localhost:3005';
                 const res = await fetch(`${apiBase}/api/scene_graph`);
                 const json = await res.json();
                 graph.value = JSON.stringify(json, null, 2);
@@ -127517,11 +127829,174 @@ class LLMPanel extends Container {
             appendMessage('我', '开始运行任务');
             setBusy(true);
             try {
-                const reply = await events.invoke('llm.qwenPlusProxy', { graphJson, userText: input.value?.trim() || '' });
-                appendMessage('LLM', typeof reply === 'string' ? reply : JSON.stringify(reply));
+                const reply = await streamLLM(input.value?.trim() || '', graphJson);
+                const parsed = parseReply(reply);
+                if (parsed?.mode === 'qa' && parsed?.qa) {
+                    while (tasksContainer.dom.firstChild) {
+                        tasksContainer.dom.removeChild(tasksContainer.dom.firstChild);
+                    }
+                    const qa = parsed.qa;
+                    const objs = Array.isArray(qa.objects) ? qa.objects : [];
+                    if (objs.length) {
+                        objs.forEach((obj, idx) => {
+                            const name = obj.name || `对象${idx + 1}`;
+                            const count = typeof obj.count === 'number' ? obj.count : (Array.isArray(obj.centers) ? obj.centers.length : 0);
+                            const btn = new Button({ text: `高亮 ${name}（${count}）` });
+                            btn.on('click', () => {
+                                const centers = Array.isArray(obj.centers) ? obj.centers : [];
+                                let i = 0;
+                                const go = () => {
+                                    if (i >= centers.length) {
+                                        appendMessage('系统', `${name}高亮完成`);
+                                        return;
+                                    }
+                                    const c = centers[i];
+                                    if (Array.isArray(c) && c.length === 3) {
+                                        const cc = [c[0], c[1], c[2]];
+                                        const pa = adaptCenter(cc[0], cc[1], cc[2]);
+                                        const pose = events.invoke('camera.getPose');
+                                        const position = pose.position;
+                                        events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                                        requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { center: cc }); });
+                                    }
+                                    i++;
+                                    if (i < centers.length)
+                                        setTimeout(go, 900);
+                                    else
+                                        appendMessage('系统', `${name}高亮完成`);
+                                };
+                                if (centers.length > 0) {
+                                    appendMessage('系统', `开始高亮 ${name} 共 ${centers.length} 个中心`);
+                                    go();
+                                }
+                                else {
+                                    appendMessage('系统', `${name} 无中心坐标`);
+                                }
+                            });
+                            tasksContainer.append(btn);
+                        });
+                    }
+                }
+                else if (Array.isArray(parsed?.tasks)) {
+                    while (tasksContainer.dom.firstChild) {
+                        tasksContainer.dom.removeChild(tasksContainer.dom.firstChild);
+                    }
+                    parsed.tasks.forEach((t, idx) => {
+                        const label = t.name || `任务${idx + 1}`;
+                        const extra = [t.category, t.id].filter(v => v !== undefined && v !== null && v !== '').join(' | ');
+                        const text = extra ? `${label} (${extra})` : label;
+                        const btn = new Button({ text });
+                        btn.on('click', () => {
+                            const target = t.target || t.coord || t.point;
+                            if (target && typeof target.x === 'number') {
+                                const pose = events.invoke('camera.getPose');
+                                const position = pose.position;
+                                const pa = adaptCenter(target.x, target.y, target.z);
+                                events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                                requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: t?.id, category: t?.category, center: [target.x, target.y, target.z] }); });
+                            }
+                            else if (Array.isArray(target) && target.length === 3) {
+                                const pose = events.invoke('camera.getPose');
+                                const position = pose.position;
+                                const pa = adaptCenter(target[0], target[1], target[2]);
+                                events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                                requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: t?.id, category: t?.category, center: [target[0], target[1], target[2]] }); });
+                            }
+                        });
+                        tasksContainer.append(btn);
+                    });
+                    let i = 0;
+                    const first = parsed.tasks[0];
+                    const ft = first?.target || first?.coord || first?.point;
+                    if (ft && typeof ft.x === 'number') {
+                        const pose = events.invoke('camera.getPose');
+                        const position = pose.position;
+                        const pa = adaptCenter(ft.x, ft.y, ft.z);
+                        events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                        requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: first?.id, category: first?.category, center: [ft.x, ft.y, ft.z] }); });
+                        i = 1;
+                    }
+                    else if (Array.isArray(ft) && ft.length === 3) {
+                        const pose = events.invoke('camera.getPose');
+                        const position = pose.position;
+                        const pa = adaptCenter(ft[0], ft[1], ft[2]);
+                        events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                        requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: first?.id, category: first?.category, center: [ft[0], ft[1], ft[2]] }); });
+                        i = 1;
+                    }
+                    const go = () => {
+                        const t = parsed.tasks[i];
+                        const target = t?.target || t?.coord || t?.point;
+                        if (target && typeof target.x === 'number') {
+                            const pose = events.invoke('camera.getPose');
+                            const position = pose.position;
+                            const pa = adaptCenter(target.x, target.y, target.z);
+                            events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                            requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: t?.id, category: t?.category, center: [target.x, target.y, target.z] }); });
+                        }
+                        else if (Array.isArray(target) && target.length === 3) {
+                            const pose = events.invoke('camera.getPose');
+                            const position = pose.position;
+                            const pa = adaptCenter(target[0], target[1], target[2]);
+                            events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+                            requestAnimationFrame(() => { selectNearestTo(pa[0], pa[1], pa[2], { id: t?.id, category: t?.category, center: [target[0], target[1], target[2]] }); });
+                        }
+                        i++;
+                        if (i < parsed.tasks.length) {
+                            setTimeout(go, 1200);
+                        }
+                        else {
+                            appendMessage('系统', '任务导航完成');
+                        }
+                    };
+                    go();
+                }
             }
             finally {
                 setBusy(false);
+            }
+        });
+        highlightGraph.on('click', async () => {
+            const gtxt = graph.value?.trim();
+            if (!(highlightPts.length && highlightIdx < highlightPts.length)) {
+                if (!gtxt) {
+                    appendMessage('系统', '请先粘贴或加载场景图 JSON');
+                    return;
+                }
+                let json = null;
+                try {
+                    json = JSON.parse(gtxt);
+                }
+                catch {
+                    appendMessage('系统', '场景图 JSON 解析失败');
+                    return;
+                }
+                const items = extractTargets(json);
+                highlightPts = items.map(it => it.pos);
+                window.__llmHighlightItems = items;
+                highlightIdx = 0;
+                if (!highlightPts.length) {
+                    appendMessage('系统', '未在 JSON 中找到坐标');
+                    return;
+                }
+                appendMessage('系统', `开始逐步高亮，共 ${highlightPts.length} 个`);
+            }
+            const items = window.__llmHighlightItems;
+            const it = items[highlightIdx];
+            const p = it.pos;
+            const pa = adaptCenter(p[0], p[1], p[2]);
+            const pose = events.invoke('camera.getPose');
+            const position = pose.position;
+            events.fire('camera.setPose', { position: new Vec3(position.x, position.y, position.z), target: new Vec3(pa[0], pa[1], pa[2]) }, 0);
+            requestAnimationFrame(() => {
+                selectNearestTo(pa[0], pa[1], pa[2], { id: it.id, category: it.category, center: p });
+            });
+            highlightIdx++;
+            if (highlightIdx >= highlightPts.length) {
+                appendMessage('系统', '高亮完成');
+            }
+            else {
+                appendMessage('系统', `已高亮 ${highlightIdx}/${highlightPts.length}`);
             }
         });
     }
@@ -127852,9 +128327,14 @@ const initLLM = (events) => {
             return { error: e?.message || String(e) };
         }
     });
+    const getApiBase = () => {
+        const isHttp = location.protocol === 'http:' || location.protocol === 'https:';
+        const host = location.hostname || 'localhost';
+        return isHttp ? `${location.protocol}//${host}:3005` : 'http://localhost:3005';
+    };
     events.function('llm.saveApiKey', async (key) => {
         try {
-            const apiBase = `${location.protocol}//${location.hostname}:3002`;
+            const apiBase = getApiBase();
             const res = await fetch(`${apiBase}/api/key`, {
                 method: 'PUT',
                 headers: { 'Content-Type': 'application/json' },
@@ -127869,7 +128349,7 @@ const initLLM = (events) => {
     events.function('llm.qwenPlusProxy', async (payload) => {
         try {
             const selected_points = events.invoke('llm.selectedPointsWorld');
-            const apiBase = `${location.protocol}//${location.hostname}:3002`;
+            const apiBase = getApiBase();
             const res = await fetch(`${apiBase}/api/qwen`, {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
@@ -127888,27 +128368,307 @@ const initLLM = (events) => {
     });
 };
 
+class GridMap {
+    resolution;
+    width;
+    height;
+    minX;
+    minZ;
+    data;
+    constructor(resolution = 0.1) {
+        this.resolution = resolution;
+        this.width = 0;
+        this.height = 0;
+        this.minX = 0;
+        this.minZ = 0;
+        this.data = new Uint8Array(0);
+    }
+    // Build map from bounding boxes (Scene Graph)
+    buildFromBBoxes(bboxes) {
+        if (bboxes.length === 0)
+            return;
+        console.log('Building GridMap from Scene Graph Bounding Boxes...');
+        // 1. Calculate world bounds
+        let minX = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxZ = -Infinity;
+        for (const bbox of bboxes) {
+            if (bbox.min.x < minX)
+                minX = bbox.min.x;
+            if (bbox.min.z < minZ)
+                minZ = bbox.min.z;
+            if (bbox.max.x > maxX)
+                maxX = bbox.max.x;
+            if (bbox.max.z > maxZ)
+                maxZ = bbox.max.z;
+        }
+        if (!isFinite(minX))
+            return;
+        // Add padding
+        const padding = 2.0;
+        this.minX = minX - padding;
+        this.minZ = minZ - padding;
+        const worldWidth = (maxX + padding) - this.minX;
+        const worldHeight = (maxZ + padding) - this.minZ;
+        this.width = Math.ceil(worldWidth / this.resolution);
+        this.height = Math.ceil(worldHeight / this.resolution);
+        this.data = new Uint8Array(this.width * this.height);
+        // 2. Rasterize boxes
+        for (const bbox of bboxes) {
+            // Convert bbox world coords to grid coords
+            const colMin = Math.max(0, Math.floor((bbox.min.x - this.minX) / this.resolution));
+            const colMax = Math.min(this.width - 1, Math.floor((bbox.max.x - this.minX) / this.resolution));
+            const rowMin = Math.max(0, Math.floor((bbox.min.z - this.minZ) / this.resolution));
+            const rowMax = Math.min(this.height - 1, Math.floor((bbox.max.z - this.minZ) / this.resolution));
+            for (let r = rowMin; r <= rowMax; r++) {
+                for (let c = colMin; c <= colMax; c++) {
+                    this.data[r * this.width + c] = 1;
+                }
+            }
+        }
+        console.log(`GridMap (BBox) built: ${this.width}x${this.height}`);
+    }
+    // Original method (optional backup)
+    build(splats) {
+        if (splats.length === 0)
+            return;
+        console.log('Building GridMap from splats...');
+        // 1. Calculate bounds
+        let minX = Infinity, minZ = Infinity;
+        let maxX = -Infinity, maxZ = -Infinity;
+        let minY = Infinity;
+        const allPositions = [];
+        for (const splat of splats) {
+            const positions = splat.scene.dataProcessor.calcPositions(splat);
+            allPositions.push(positions);
+            for (let i = 0; i < positions.length; i += 4) {
+                const x = positions[i];
+                const y = positions[i + 1];
+                const z = positions[i + 2];
+                if (x < minX)
+                    minX = x;
+                if (x > maxX)
+                    maxX = x;
+                if (z < minZ)
+                    minZ = z;
+                if (z > maxZ)
+                    maxZ = z;
+                if (y < minY)
+                    minY = y;
+            }
+        }
+        if (!isFinite(minX) || !isFinite(maxX)) {
+            console.error('Invalid bounds for GridMap');
+            return;
+        }
+        // Height filtering thresholds
+        // Assume floor is at minY. Obstacles are slightly above floor.
+        const floorThreshold = minY + 0.2; // 20cm above lowest point
+        const ceilingThreshold = minY + 2.5; // 2.5m height limit
+        // Add padding
+        const padding = 1.0;
+        this.minX = minX - padding;
+        this.minZ = minZ - padding;
+        const worldWidth = (maxX + padding) - this.minX;
+        const worldHeight = (maxZ + padding) - this.minZ;
+        this.width = Math.ceil(worldWidth / this.resolution);
+        this.height = Math.ceil(worldHeight / this.resolution);
+        if (this.width * this.height > 100000000) {
+            this.resolution *= 2;
+            this.width = Math.ceil(worldWidth / this.resolution);
+            this.height = Math.ceil(worldHeight / this.resolution);
+        }
+        this.data = new Uint8Array(this.width * this.height);
+        // 2. Fill grid with height filtering
+        for (const positions of allPositions) {
+            for (let i = 0; i < positions.length; i += 4) {
+                const x = positions[i];
+                const y = positions[i + 1];
+                const z = positions[i + 2];
+                // Ignore points too close to floor or too high
+                if (y < floorThreshold || y > ceilingThreshold)
+                    continue;
+                const col = Math.floor((x - this.minX) / this.resolution);
+                const row = Math.floor((z - this.minZ) / this.resolution);
+                if (col >= 0 && col < this.width && row >= 0 && row < this.height) {
+                    this.data[row * this.width + col] = 1;
+                }
+            }
+        }
+        console.log(`GridMap built: ${this.width}x${this.height}`);
+    }
+    worldToGrid(worldPos) {
+        const col = Math.floor((worldPos.x - this.minX) / this.resolution);
+        const row = Math.floor((worldPos.z - this.minZ) / this.resolution);
+        return { col, row };
+    }
+    gridToWorld(col, row) {
+        const x = this.minX + (col + 0.5) * this.resolution;
+        const z = this.minZ + (row + 0.5) * this.resolution;
+        return new Vec3(x, 0, z);
+    }
+    isOccupied(col, row) {
+        if (col < 0 || col >= this.width || row < 0 || row >= this.height)
+            return true;
+        return this.data[row * this.width + col] === 1;
+    }
+}
+
+class Minimap {
+    events;
+    scene;
+    gridMap;
+    container;
+    canvas;
+    ctx;
+    // Config
+    size = 200; // px
+    zoom = 1.0; // Scale factor for map display
+    // State
+    isMapBuilt = false;
+    mapImage = null;
+    offscreenCanvas;
+    offscreenCtx;
+    constructor(events, scene) {
+        this.events = events;
+        this.scene = scene;
+        this.gridMap = new GridMap(0.1); // 10cm resolution
+        this.createUI();
+        // Listeners
+        this.scene.app.on('update', this.onUpdate, this);
+        this.events.on('minimap.build', this.buildMap, this);
+        // Auto-build after a short delay
+        setTimeout(() => this.buildMap(), 2000);
+    }
+    createUI() {
+        this.container = document.createElement('div');
+        this.container.id = 'minimap-container';
+        this.container.style.position = 'absolute';
+        this.container.style.bottom = '20px';
+        this.container.style.left = '20px';
+        this.container.style.width = `${this.size}px`;
+        this.container.style.height = `${this.size}px`;
+        this.container.style.backgroundColor = 'rgba(0, 0, 0, 0.5)';
+        this.container.style.border = '2px solid rgba(255, 255, 255, 0.2)';
+        this.container.style.borderRadius = '8px';
+        this.container.style.overflow = 'hidden';
+        this.container.style.zIndex = '100';
+        this.container.style.pointerEvents = 'none';
+        this.canvas = document.createElement('canvas');
+        this.canvas.width = this.size;
+        this.canvas.height = this.size;
+        this.canvas.style.width = '100%';
+        this.canvas.style.height = '100%';
+        this.ctx = this.canvas.getContext('2d');
+        this.container.appendChild(this.canvas);
+        document.body.appendChild(this.container);
+        this.offscreenCanvas = document.createElement('canvas');
+        this.offscreenCtx = this.offscreenCanvas.getContext('2d');
+    }
+    async buildMap() {
+        console.log('Building minimap...');
+        // Try to load Scene Graph first
+        try {
+            const response = await fetch('data/scene_graph.json');
+            if (response.ok) {
+                const json = await response.json();
+                if (json.nodes && json.nodes.length > 0) {
+                    const bboxes = json.nodes.map((node) => ({
+                        min: { x: node.bbox[0][0], y: node.bbox[0][1], z: node.bbox[0][2] },
+                        max: { x: node.bbox[1][0], y: node.bbox[1][1], z: node.bbox[1][2] }
+                    }));
+                    this.gridMap.buildFromBBoxes(bboxes);
+                }
+            }
+        }
+        catch (e) {
+            console.warn('Failed to load scene graph for minimap:', e);
+        }
+        // If no map built from bbox (or maybe we want both?), fallback to splats
+        // For now, if bbox map succeeded, width > 0
+        if (this.gridMap.width === 0) {
+            const splats = this.scene.getElementsByType(ElementType.splat);
+            const visibleSplats = splats.filter(s => s.visible);
+            if (visibleSplats.length > 0) {
+                this.gridMap.build(visibleSplats);
+            }
+        }
+        if (this.gridMap.width > 0 && this.gridMap.height > 0) {
+            // Render grid map to offscreen canvas
+            this.offscreenCanvas.width = this.gridMap.width;
+            this.offscreenCanvas.height = this.gridMap.height;
+            const imgData = this.offscreenCtx.createImageData(this.gridMap.width, this.gridMap.height);
+            const data = imgData.data;
+            for (let i = 0; i < this.gridMap.data.length; i++) {
+                const isOccupied = this.gridMap.data[i] === 1;
+                const idx = i * 4;
+                if (isOccupied) {
+                    data[idx] = 100; // R
+                    data[idx + 1] = 100; // G
+                    data[idx + 2] = 100; // B
+                    data[idx + 3] = 255; // A
+                }
+                else {
+                    data[idx] = 255;
+                    data[idx + 1] = 255;
+                    data[idx + 2] = 255;
+                    data[idx + 3] = 50; // Semi-transparent white
+                }
+            }
+            this.offscreenCtx.putImageData(imgData, 0, 0);
+            this.isMapBuilt = true;
+        }
+    }
+    onUpdate() {
+        if (!this.isMapBuilt)
+            return;
+        this.ctx.clearRect(0, 0, this.size, this.size);
+        this.ctx.fillStyle = '#222';
+        this.ctx.fillRect(0, 0, this.size, this.size);
+        const cameraPos = this.scene.camera.entity.getPosition();
+        const cameraFwd = this.scene.camera.entity.forward;
+        const camGrid = this.gridMap.worldToGrid(cameraPos);
+        this.ctx.save();
+        this.ctx.translate(this.size / 2, this.size / 2);
+        const scale = this.zoom;
+        this.ctx.scale(scale, scale);
+        this.ctx.translate(-camGrid.col, -camGrid.row);
+        this.ctx.drawImage(this.offscreenCanvas, 0, 0);
+        this.ctx.restore();
+        // Draw Camera Icon
+        this.ctx.save();
+        this.ctx.translate(this.size / 2, this.size / 2);
+        const angle = Math.atan2(cameraFwd.z, cameraFwd.x);
+        this.ctx.rotate(angle);
+        this.ctx.fillStyle = 'red';
+        this.ctx.beginPath();
+        this.ctx.moveTo(10, 0);
+        this.ctx.lineTo(-5, 5);
+        this.ctx.lineTo(-5, -5);
+        this.ctx.closePath();
+        this.ctx.fill();
+        this.ctx.restore();
+        this.ctx.fillStyle = 'white';
+        this.ctx.font = '10px sans-serif';
+        this.ctx.fillText(`Pos: ${cameraPos.x.toFixed(1)}, ${cameraPos.z.toFixed(1)}`, 5, 15);
+    }
+}
+
 const getURLArgs = () => {
-    // extract settings from command line in non-prod builds only
     const config = {};
     const apply = (key, value) => {
         let obj = config;
         key.split('.').forEach((k, i, a) => {
-            if (i === a.length - 1) {
+            if (i === a.length - 1)
                 obj[k] = value;
-            }
             else {
-                if (!obj.hasOwnProperty(k)) {
+                if (!obj.hasOwnProperty(k))
                     obj[k] = {};
-                }
                 obj = obj[k];
             }
         });
     };
     const params = new URLSearchParams(window.location.search.slice(1));
-    params.forEach((value, key) => {
-        apply(key, value);
-    });
+    params.forEach((value, key) => apply(key, value));
     return config;
 };
 const initShortcuts = (events) => {
@@ -127942,110 +128702,52 @@ const initShortcuts = (events) => {
     return shortcuts;
 };
 const main = async () => {
-    // root events object
     const events = new Events();
     initLLM(events);
-    // llm.sendMessage 由 mycode/llm/integration.ts 注册
-    // url
     const url = new URL(window.location.href);
-    // edit history
     const editHistory = new EditHistory(events);
-    // editor ui
     const editorUI = new EditorUI(events);
-    // create the graphics device
     const graphicsDevice = await createGraphicsDevice(editorUI.canvas, {
-        deviceTypes: ['webgl2'],
-        antialias: false,
-        depth: false,
-        stencil: false,
-        xrCompatible: false,
-        powerPreference: 'high-performance'
+        deviceTypes: ['webgl2'], antialias: false, depth: false, stencil: false, xrCompatible: false, powerPreference: 'high-performance'
     });
-    const overrides = [
-        getURLArgs()
-    ];
-    // resolve scene config
+    const overrides = [getURLArgs()];
     const sceneConfig = getSceneConfig(overrides);
-    // construct the manager
     const scene = new Scene(events, sceneConfig, editorUI.canvas, graphicsDevice);
-    // colors
+    new Minimap(events, scene);
     const bgClr = new Color();
     const selectedClr = new Color();
     const unselectedClr = new Color();
     const lockedClr = new Color();
-    const setClr = (target, value, event) => {
-        if (!target.equals(value)) {
-            target.copy(value);
-            events.fire(event, target);
-        }
-    };
-    const setBgClr = (clr) => {
-        setClr(bgClr, clr, 'bgClr');
-    };
-    const setSelectedClr = (clr) => {
-        setClr(selectedClr, clr, 'selectedClr');
-    };
-    const setUnselectedClr = (clr) => {
-        setClr(unselectedClr, clr, 'unselectedClr');
-    };
-    const setLockedClr = (clr) => {
-        setClr(lockedClr, clr, 'lockedClr');
-    };
-    events.on('setBgClr', (clr) => {
-        setBgClr(clr);
-    });
-    events.on('setSelectedClr', (clr) => {
-        setSelectedClr(clr);
-    });
-    events.on('setUnselectedClr', (clr) => {
-        setUnselectedClr(clr);
-    });
-    events.on('setLockedClr', (clr) => {
-        setLockedClr(clr);
-    });
-    events.function('bgClr', () => {
-        return bgClr;
-    });
-    events.function('selectedClr', () => {
-        return selectedClr;
-    });
-    events.function('unselectedClr', () => {
-        return unselectedClr;
-    });
-    events.function('lockedClr', () => {
-        return lockedClr;
-    });
-    events.on('bgClr', (clr) => {
-        const cnv = (v) => `${Math.max(0, Math.min(255, (v * 255))).toFixed(0)}`;
-        document.body.style.backgroundColor = `rgba(${cnv(clr.r)},${cnv(clr.g)},${cnv(clr.b)},1)`;
-    });
-    events.on('selectedClr', (clr) => {
-        scene.forceRender = true;
-    });
-    events.on('unselectedClr', (clr) => {
-        scene.forceRender = true;
-    });
-    events.on('lockedClr', (clr) => {
-        scene.forceRender = true;
-    });
-    // initialize colors from application config
-    const toColor = (value) => {
-        return new Color(value.r, value.g, value.b, value.a);
-    };
+    const setClr = (target, value, event) => { if (!target.equals(value)) {
+        target.copy(value);
+        events.fire(event, target);
+    } };
+    const setBgClr = (clr) => setClr(bgClr, clr, 'bgClr');
+    const setSelectedClr = (clr) => setClr(selectedClr, clr, 'selectedClr');
+    const setUnselectedClr = (clr) => setClr(unselectedClr, clr, 'unselectedClr');
+    const setLockedClr = (clr) => setClr(lockedClr, clr, 'lockedClr');
+    events.on('setBgClr', setBgClr);
+    events.on('setSelectedClr', setSelectedClr);
+    events.on('setUnselectedClr', setUnselectedClr);
+    events.on('setLockedClr', setLockedClr);
+    events.function('bgClr', () => bgClr);
+    events.function('selectedClr', () => selectedClr);
+    events.function('unselectedClr', () => unselectedClr);
+    events.function('lockedClr', () => lockedClr);
+    events.on('bgClr', (clr) => { const cnv = (v) => `${Math.max(0, Math.min(255, (v * 255))).toFixed(0)}`; document.body.style.backgroundColor = `rgba(${cnv(clr.r)},${cnv(clr.g)},${cnv(clr.b)},1)`; });
+    events.on('selectedClr', () => { scene.forceRender = true; });
+    events.on('unselectedClr', () => { scene.forceRender = true; });
+    events.on('lockedClr', () => { scene.forceRender = true; });
+    const toColor = (v) => new Color(v.r, v.g, v.b, v.a);
     setBgClr(toColor(sceneConfig.bgClr));
     setSelectedClr(toColor(sceneConfig.selectedClr));
     setUnselectedClr(toColor(sceneConfig.unselectedClr));
     setLockedClr(toColor(sceneConfig.lockedClr));
-    // create the mask selection canvas
     const maskCanvas = document.createElement('canvas');
     const maskContext = maskCanvas.getContext('2d');
     maskCanvas.setAttribute('id', 'mask-canvas');
     maskContext.globalCompositeOperation = 'copy';
-    const mask = {
-        canvas: maskCanvas,
-        context: maskContext
-    };
-    // tool manager
+    const mask = { canvas: maskCanvas, context: maskContext };
     const toolManager = new ToolManager(events);
     toolManager.register('rectSelection', new RectSelection(events, editorUI.toolsContainer.dom));
     toolManager.register('brushSelection', new BrushSelection(events, editorUI.toolsContainer.dom, mask));
@@ -128071,40 +128773,36 @@ const main = async () => {
     registerRenderEvents(scene, events);
     initShortcuts(events);
     initFileHandler(scene, events, editorUI.appContainer.dom);
-    // load async models
+    // override: set first-person initial focal point to (0.5, 0, 0.5)
+    events.on('camera.fps', () => {
+        const minZoom = scene.config.controls.minZoom;
+        scene.camera.setFocalPoint(new Vec3(0.25, 0, 0.25), 0);
+        scene.camera.setDistance(minZoom, 0);
+    });
     scene.start();
-    // handle load params
     const loadList = url.searchParams.getAll('load');
     for (const value of loadList) {
         const decoded = decodeURIComponent(value);
-        await events.invoke('import', [{
-                filename: decoded.split('/').pop(),
-                url: decoded
-            }]);
+        await events.invoke('import', [{ filename: decoded.split('/').pop(), url: decoded }]);
     }
-    // handle OS-based file association in PWA mode
     if ('launchQueue' in window) {
         window.launchQueue.setConsumer(async (launchParams) => {
             for (const file of launchParams.files) {
-                await events.invoke('import', [{
-                        filename: file.name,
-                        contents: await file.getFile()
-                    }]);
+                await events.invoke('import', [{ filename: file.name, contents: await file.getFile() }]);
             }
         });
     }
     if (loadList.length === 0) {
         try {
-            const res = await fetch('./point_cloud_playroom.ply', { method: 'HEAD' });
+            const url = 'data/point_cloud-mydata-room5.ply';
+            //const url = 'data/full_pcd.ply';
+            const res = await fetch(url, { method: 'HEAD' });
             if (res.ok) {
-                await events.invoke('import', [{
-                        filename: 'point_cloud_playroom.ply',
-                        url: './point_cloud_playroom.ply'
-                    }]);
+                //await events.invoke('import', [{ filename: 'full_pcd.ply', url }]);
+                await events.invoke('import', [{ filename: 'point_cloud-mydata-room5.ply', url }]);
             }
         }
-        catch (e) {
-        }
+        catch (e) { }
     }
 };
 

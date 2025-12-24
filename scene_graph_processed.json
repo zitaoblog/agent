@@ -1,0 +1,971 @@
+{
+  "nodes": [
+    {
+      "id": 188,
+      "category": "Desk",
+      "caption": "A wooden desk with a black keyboard and a red book.",
+      "center": [
+        1.862446,
+        -0.949671,
+        3.957705
+      ],
+      "bbox": [
+        [
+          0.226044,
+          -1.259629,
+          3.502341
+        ],
+        [
+          2.366581,
+          -0.670442,
+          4.480306
+        ]
+      ],
+      "point_count": 8152
+    },
+    {
+      "id": 486,
+      "category": "Book",
+      "caption": "A small, colorful book with a cartoonish cover.",
+      "center": [
+        3.761099,
+        -0.391173,
+        5.213977
+      ],
+      "bbox": [
+        [
+          3.206911,
+          -0.734189,
+          4.954745
+        ],
+        [
+          4.341917,
+          -0.084769,
+          5.277821
+        ]
+      ],
+      "point_count": 5098
+    },
+    {
+      "id": 388,
+      "category": "Shelf",
+      "caption": "A white shelf with various items on it.",
+      "center": [
+        -1.3981,
+        -1.713312,
+        4.270473
+      ],
+      "bbox": [
+        [
+          -1.861623,
+          -2.294602,
+          3.791413
+        ],
+        [
+          -1.078073,
+          -1.291584,
+          4.654365
+        ]
+      ],
+      "point_count": 5781
+    },
+    {
+      "id": 185,
+      "category": "Monitor",
+      "caption": "A black monitor with a red light.",
+      "center": [
+        1.805116,
+        -2.831,
+        4.409345
+      ],
+      "bbox": [
+        [
+          0.427739,
+          -3.25983,
+          4.155393
+        ],
+        [
+          2.309023,
+          -1.425199,
+          5.01248
+        ]
+      ],
+      "point_count": 4727
+    },
+    {
+      "id": 210,
+      "category": "Ceiling",
+      "caption": "A ceiling light fixture with three white globes.",
+      "center": [
+        -0.4180927767548907,
+        -3.8296071288837745,
+        -1.1158802658227849
+      ],
+      "bbox": [
+        [
+          -2.53244,
+          -4.56851,
+          -2.443853
+        ],
+        [
+          1.674736,
+          -3.22277,
+          0.419295
+        ]
+      ],
+      "point_count": 2607
+    },
+    {
+      "id": 303,
+      "category": "Table",
+      "caption": "A wooden table with a white top.",
+      "center": [
+        3.086961,
+        3.025706,
+        0.642177
+      ],
+      "bbox": [
+        [
+          3.016825,
+          2.461742,
+          0.093783
+        ],
+        [
+          4.012874,
+          3.468393,
+          1.52664
+        ]
+      ],
+      "point_count": 6631
+    },
+    {
+      "id": 52,
+      "category": "Cabinet",
+      "caption": "A closed wooden door with a glass panel.",
+      "center": [
+        -4.535505,
+        3.017783,
+        2.433645
+      ],
+      "bbox": [
+        [
+          -4.818411,
+          1.614415,
+          1.771959
+        ],
+        [
+          -3.173388,
+          3.548854,
+          3.606868
+        ]
+      ],
+      "point_count": 1421
+    },
+    {
+      "id": 630,
+      "category": "Box",
+      "caption": "A small box with a yellow label.",
+      "center": [
+        -1.89931,
+        2.790324,
+        3.253289
+      ],
+      "bbox": [
+        [
+          -2.58018,
+          2.478898,
+          2.801688
+        ],
+        [
+          -0.850085,
+          3.097708,
+          4.211323
+        ]
+      ],
+      "point_count": 2906
+    },
+    {
+      "id": 469,
+      "category": "Rug",
+      "caption": "A colorful wooden rug with a variety of letters and numbers on it.",
+      "center": [
+        -2.485800131977451,
+        2.9272833440366974,
+        3.037417210843374
+      ],
+      "bbox": [
+        [
+          -3.743167,
+          2.299649,
+          1.378404
+        ],
+        [
+          -0.961091,
+          3.707986,
+          4.616739
+        ]
+      ],
+      "point_count": 18094
+    },
+    {
+      "id": 247,
+      "category": "Window",
+      "caption": "A black window with a white frame.",
+      "center": [
+        4.170956,
+        0.82845,
+        5.730752
+      ],
+      "bbox": [
+        [
+          3.155896,
+          -0.301719,
+          5.109734
+        ],
+        [
+          5.09891,
+          1.553484,
+          6.229187
+        ]
+      ],
+      "point_count": 2951
+    },
+    {
+      "id": 42,
+      "category": "Wall",
+      "caption": "A white wall with a yellow leaf and a tennis racket.",
+      "center": [
+        -4.549058,
+        -0.243051,
+        1.98362
+      ],
+      "bbox": [
+        [
+          -4.655122,
+          -1.14721,
+          0.371634
+        ],
+        [
+          -4.466322,
+          0.622839,
+          2.441423
+        ]
+      ],
+      "point_count": 2244
+    },
+    {
+      "id": 41,
+      "category": "Books",
+      "caption": "A small, orange, rectangular object in the middle of a black background.",
+      "center": [
+        -4.524131,
+        0.385136,
+        2.386979
+      ],
+      "bbox": [
+        [
+          -4.596409,
+          -1.231935,
+          0.820025
+        ],
+        [
+          -4.43081,
+          1.078643,
+          2.960729
+        ]
+      ],
+      "point_count": 2534
+    },
+    {
+      "id": 334,
+      "category": "Door",
+      "caption": "A closed wooden door with a glass panel.",
+      "center": [
+        -1.514321,
+        3.505207,
+        -3.688647
+      ],
+      "bbox": [
+        [
+          -2.450993,
+          2.72577,
+          -4.051565
+        ],
+        [
+          -1.038144,
+          4.577376,
+          -3.231406
+        ]
+      ],
+      "point_count": 4845
+    },
+    {
+      "id": 30,
+      "category": "Rocket",
+      "caption": "A small rocket in a black background.",
+      "center": [
+        1.828929,
+        -2.061463,
+        -3.479871
+      ],
+      "bbox": [
+        [
+          0.726682,
+          -2.185309,
+          -4.433355
+        ],
+        [
+          3.583272,
+          -1.870655,
+          -3.339223
+        ]
+      ],
+      "point_count": 3486
+    },
+    {
+      "id": 230,
+      "category": "Curtain",
+      "caption": "A yellow curtain hanging in front of a white wall.",
+      "center": [
+        5.025434,
+        -0.80281,
+        1.827375
+      ],
+      "bbox": [
+        [
+          4.739816,
+          -2.216237,
+          0.885977
+        ],
+        [
+          5.196096,
+          0.805141,
+          3.513834
+        ]
+      ],
+      "point_count": 4313
+    },
+    {
+      "id": 555,
+      "category": "Painting",
+      "caption": "A small square painting with a black background and a yellow border.",
+      "center": [
+        4.530431,
+        -0.932564,
+        -4.1049
+      ],
+      "bbox": [
+        [
+          4.44442,
+          -1.456853,
+          -4.786706
+        ],
+        [
+          4.597685,
+          -0.505295,
+          -3.547569
+        ]
+      ],
+      "point_count": 10759
+    },
+    {
+      "id": 479,
+      "category": "Letter",
+      "caption": "A red letter 'S' on a purple background.",
+      "center": [
+        3.573512,
+        2.769282,
+        3.290767
+      ],
+      "bbox": [
+        [
+          3.242537,
+          1.365434,
+          1.669045
+        ],
+        [
+          5.113592,
+          2.854743,
+          3.588579
+        ]
+      ],
+      "point_count": 1708
+    },
+    {
+      "id": 567,
+      "category": "Toy",
+      "caption": "A yellow toy car.",
+      "center": [
+        1.2174,
+        4.203099,
+        0.201651
+      ],
+      "bbox": [
+        [
+          0.783483,
+          3.782574,
+          -0.814109
+        ],
+        [
+          1.738222,
+          4.63913,
+          1.119316
+        ]
+      ],
+      "point_count": 4763
+    },
+    {
+      "id": 540,
+      "category": "Chair",
+      "caption": "A red chair with a patterned cushion.",
+      "center": [
+        1.811542,
+        2.213569,
+        3.540676
+      ],
+      "bbox": [
+        [
+          1.141836,
+          1.480631,
+          2.878702
+        ],
+        [
+          2.850229,
+          2.931159,
+          4.192052
+        ]
+      ],
+      "point_count": 3270
+    },
+    {
+      "id": 24,
+      "category": "Light",
+      "caption": "A tall, thin, white light fixture with a rectangular shape.",
+      "center": [
+        -1.338456,
+        -2.130973,
+        -3.349857
+      ],
+      "bbox": [
+        [
+          -2.480505,
+          -2.573874,
+          -3.739084
+        ],
+        [
+          0.374732,
+          -1.934995,
+          -3.219928
+        ]
+      ],
+      "point_count": 3536
+    },
+    {
+      "id": 358,
+      "category": "Floor",
+      "caption": "A yellow squash on the floor.",
+      "center": [
+        -1.305235,
+        4.726131,
+        -0.982187
+      ],
+      "bbox": [
+        [
+          -1.713101,
+          4.332852,
+          -1.921481
+        ],
+        [
+          -0.951499,
+          5.094236,
+          -0.070799
+        ]
+      ],
+      "point_count": 2816
+    },
+    {
+      "id": 202,
+      "category": "Stroller",
+      "caption": "A black and white stroller with a blue blanket.",
+      "center": [
+        -4.823243,
+        2.670308,
+        0.609251
+      ],
+      "bbox": [
+        [
+          -5.687442,
+          2.40327,
+          -0.071518
+        ],
+        [
+          -4.716387,
+          3.151893,
+          1.187541
+        ]
+      ],
+      "point_count": 3767
+    },
+    {
+      "id": 156,
+      "category": "Light fixture",
+      "caption": "A hanging light fixture with a modern design, featuring a combination of white and gold colors, and a sleek, minimalist aesthetic.",
+      "center": [
+        -0.593871,
+        -0.82329,
+        -5.571601
+      ],
+      "bbox": [
+        [
+          -1.29283,
+          -1.947753,
+          -6.024833
+        ],
+        [
+          -0.087814,
+          -0.344559,
+          -4.592085
+        ]
+      ],
+      "point_count": 805
+    },
+    {
+      "id": 466,
+      "category": "Carpet",
+      "caption": "A colorful carpet with a geometric pattern.",
+      "center": [
+        -2.094766,
+        3.442158,
+        1.948127
+      ],
+      "bbox": [
+        [
+          -2.556259,
+          3.167518,
+          1.395877
+        ],
+        [
+          -1.999317,
+          3.703073,
+          2.620914
+        ]
+      ],
+      "point_count": 3249
+    },
+    {
+      "id": 547,
+      "category": "Blanket",
+      "caption": "A red blanket with a geometric pattern.",
+      "center": [
+        2.262007,
+        2.124335,
+        3.475624
+      ],
+      "bbox": [
+        [
+          1.332452,
+          1.528424,
+          2.874148
+        ],
+        [
+          3.027541,
+          2.859782,
+          4.029832
+        ]
+      ],
+      "point_count": 3955
+    },
+    {
+      "id": 130,
+      "category": "Mouse",
+      "caption": "A black and white mouse.",
+      "center": [
+        -4.738826,
+        -1.71111,
+        0.044326
+      ],
+      "bbox": [
+        [
+          -5.255513,
+          -3.920313,
+          -0.615875
+        ],
+        [
+          -4.560026,
+          -1.383045,
+          0.476125
+        ]
+      ],
+      "point_count": 1133
+    },
+    {
+      "id": 108,
+      "category": "Keyboard",
+      "caption": "A black keyboard on a desk.",
+      "center": [
+        -2.719533,
+        0.547587,
+        4.864843
+      ],
+      "bbox": [
+        [
+          -2.88644,
+          0.061512,
+          4.655249
+        ],
+        [
+          -1.892417,
+          1.698946,
+          5.408006
+        ]
+      ],
+      "point_count": 2672
+    },
+    {
+      "id": 87,
+      "category": "Paper",
+      "caption": "A white paper tube.",
+      "center": [
+        -0.448865,
+        4.154588,
+        0.413526
+      ],
+      "bbox": [
+        [
+          -1.239861,
+          3.859964,
+          -0.482011
+        ],
+        [
+          0.021473,
+          4.541587,
+          1.142406
+        ]
+      ],
+      "point_count": 1253
+    },
+    {
+      "id": 424,
+      "category": "Furniture",
+      "caption": "A wooden chair with a brown color and a simple design.",
+      "center": [
+        -4.30278,
+        2.673354,
+        -4.09139
+      ],
+      "bbox": [
+        [
+          -4.3971,
+          1.956402,
+          -4.431831
+        ],
+        [
+          -3.040959,
+          3.638994,
+          -3.608927
+        ]
+      ],
+      "point_count": 1791
+    },
+    {
+      "id": 496,
+      "category": "Tire",
+      "caption": "A black tire with a star-shaped hubcap.",
+      "center": [
+        -6.124455,
+        3.978307,
+        -0.378283
+      ],
+      "bbox": [
+        [
+          -6.314969,
+          3.54823,
+          -0.823626
+        ],
+        [
+          -4.58031,
+          4.633768,
+          -0.008408
+        ]
+      ],
+      "point_count": 527
+    },
+    {
+      "id": 163,
+      "category": "Brake",
+      "caption": "A small, green leaf with a brown stem.",
+      "center": [
+        -6.311613,
+        0.869905,
+        -0.774751
+      ],
+      "bbox": [
+        [
+          -6.363178,
+          -0.296052,
+          -2.497748
+        ],
+        [
+          -6.279153,
+          1.090118,
+          -0.574046
+        ]
+      ],
+      "point_count": 2684
+    },
+    {
+      "id": 405,
+      "category": "Wooden railing",
+      "caption": "A wooden railing in front of a wall.",
+      "center": [
+        -2.475602,
+        1.669019,
+        -4.529047
+      ],
+      "bbox": [
+        [
+          -3.306314,
+          0.784123,
+          -4.962476
+        ],
+        [
+          -2.044902,
+          2.153144,
+          -4.333352
+        ]
+      ],
+      "point_count": 1526
+    },
+    {
+      "id": 603,
+      "category": "Frame",
+      "caption": "A black and white photo of a frame.",
+      "center": [
+        4.741657,
+        0.846415,
+        0.134922
+      ],
+      "bbox": [
+        [
+          4.67561,
+          0.40205,
+          -0.493966
+        ],
+        [
+          4.793521,
+          1.230256,
+          0.665712
+        ]
+      ],
+      "point_count": 8015
+    },
+    {
+      "id": 542,
+      "category": "Stairs",
+      "caption": "A set of stairs with a wooden railing.",
+      "center": [
+        2.603161,
+        2.746171,
+        3.325968
+      ],
+      "bbox": [
+        [
+          0.774384,
+          1.875449,
+          2.462504
+        ],
+        [
+          3.251859,
+          3.279239,
+          4.051221
+        ]
+      ],
+      "point_count": 2029
+    },
+    {
+      "id": 60,
+      "category": "Tissue",
+      "caption": "A white tissue box with a plastic lid.",
+      "center": [
+        0.889505,
+        1.988002,
+        4.862651
+      ],
+      "bbox": [
+        [
+          0.639366,
+          1.813537,
+          4.680443
+        ],
+        [
+          1.191845,
+          2.249131,
+          5.1278
+        ]
+      ],
+      "point_count": 3383
+    },
+    {
+      "id": 211,
+      "category": "Wall Light",
+      "caption": "A wall light with three white bulbs.",
+      "center": [
+        -0.673219,
+        -3.895794,
+        -0.037395
+      ],
+      "bbox": [
+        [
+          -1.153915,
+          -4.145699,
+          -0.765999
+        ],
+        [
+          -0.165409,
+          -3.662549,
+          0.262599
+        ]
+      ],
+      "point_count": 399
+    },
+    {
+      "id": 158,
+      "category": "Staircase",
+      "caption": "A wooden staircase with a white light fixture hanging from the ceiling.",
+      "center": [
+        -2.50456,
+        -1.750528,
+        -5.988128
+      ],
+      "bbox": [
+        [
+          -3.153839,
+          -1.904485,
+          -7.779705
+        ],
+        [
+          -0.727241,
+          -1.09842,
+          -4.290986
+        ]
+      ],
+      "point_count": 1933
+    },
+    {
+      "id": 182,
+      "category": "Wire",
+      "caption": "A rectangular wire object with a black background.",
+      "center": [
+        1.725541,
+        -0.678126,
+        4.741637
+      ],
+      "bbox": [
+        [
+          0.338867,
+          -1.423842,
+          3.54074
+        ],
+        [
+          1.916281,
+          -0.214874,
+          5.350293
+        ]
+      ],
+      "point_count": 3623
+    },
+    {
+      "id": 587,
+      "category": "Railing",
+      "caption": "A wooden railing with a white light fixture hanging from it.",
+      "center": [
+        -1.22095,
+        1.357777,
+        -4.694762
+      ],
+      "bbox": [
+        [
+          -1.30087,
+          0.478017,
+          -5.074365
+        ],
+        [
+          -0.769424,
+          1.867804,
+          -4.333958
+        ]
+      ],
+      "point_count": 3131
+    },
+    {
+      "id": 385,
+      "category": "Papers",
+      "caption": "A green paper with white text on a wooden table.",
+      "center": [
+        -0.455857,
+        -0.83732,
+        3.546413
+      ],
+      "bbox": [
+        [
+          -0.980311,
+          -1.05942,
+          3.477977
+        ],
+        [
+          -0.01417,
+          -0.696024,
+          3.996839
+        ]
+      ],
+      "point_count": 7115
+    },
+    {
+      "id": 384,
+      "category": "Magazines",
+      "caption": "A magazine with a picture of a person on the cover.",
+      "center": [
+        -0.700557,
+        -1.33252,
+        4.218503
+      ],
+      "bbox": [
+        [
+          -1.128126,
+          -1.607968,
+          4.042135
+        ],
+        [
+          -0.247126,
+          -1.078194,
+          4.549954
+        ]
+      ],
+      "point_count": 7567
+    },
+    {
+      "id": 274,
+      "category": "Binders",
+      "caption": "A black binder with a white label.",
+      "center": [
+        -1.716889,
+        -0.92928,
+        4.463297
+      ],
+      "bbox": [
+        [
+          -2.055623,
+          -1.266672,
+          4.130747
+        ],
+        [
+          -1.28805,
+          -0.38709,
+          4.650145
+        ]
+      ],
+      "point_count": 10617
+    }
+  ],
+  "relations": []
+}

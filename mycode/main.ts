@@ -1,34 +1,35 @@
-import { Color, createGraphicsDevice } from 'playcanvas';
+import { Color, createGraphicsDevice, Vec3 } from 'playcanvas';
 
-import { registerCameraPosesEvents } from './camera-poses';
-import { registerDocEvents } from './doc';
-import { EditHistory } from './edit-history';
-import { registerEditorEvents } from './editor';
-import { Events } from './events';
-import { initFileHandler } from './file-handler';
-import { registerPlySequenceEvents } from './ply-sequence';
-import { registerPublishEvents } from './publish';
-import { registerRenderEvents } from './render';
-import { Scene } from './scene';
-import { getSceneConfig } from './scene-config';
-import { registerSelectionEvents } from './selection';
-import { Shortcuts } from './shortcuts';
-import { registerTimelineEvents } from './timeline';
-import { BoxSelection } from './tools/box-selection';
-import { BrushSelection } from './tools/brush-selection';
-import { FloodSelection } from './tools/flood-selection';
-import { LassoSelection } from './tools/lasso-selection';
-import { MeasureTool } from './tools/measure-tool';
-import { MoveTool } from './tools/move-tool';
-import { PolygonSelection } from './tools/polygon-selection';
-import { RectSelection } from './tools/rect-selection';
-import { RotateTool } from './tools/rotate-tool';
-import { ScaleTool } from './tools/scale-tool';
-import { SphereSelection } from './tools/sphere-selection';
-import { ToolManager } from './tools/tool-manager';
-import { registerTransformHandlerEvents } from './transform-handler';
-import { EditorUI } from './ui/editor';
-import { initLLM } from '../mycode/llm/integration';
+import { registerCameraPosesEvents } from '../src/camera-poses';
+import { registerDocEvents } from '../src/doc';
+import { EditHistory } from '../src/edit-history';
+import { registerEditorEvents } from '../src/editor';
+import { Events } from '../src/events';
+import { initFileHandler } from '../src/file-handler';
+import { registerPlySequenceEvents } from '../src/ply-sequence';
+import { registerPublishEvents } from '../src/publish';
+import { registerRenderEvents } from '../src/render';
+import { Scene } from '../src/scene';
+import { getSceneConfig } from '../src/scene-config';
+import { registerSelectionEvents } from '../src/selection';
+import { Shortcuts } from '../src/shortcuts';
+import { registerTimelineEvents } from '../src/timeline';
+import { BoxSelection } from '../src/tools/box-selection';
+import { BrushSelection } from '../src/tools/brush-selection';
+import { FloodSelection } from '../src/tools/flood-selection';
+import { LassoSelection } from '../src/tools/lasso-selection';
+import { MeasureTool } from '../src/tools/measure-tool';
+import { MoveTool } from '../src/tools/move-tool';
+import { PolygonSelection } from '../src/tools/polygon-selection';
+import { RectSelection } from '../src/tools/rect-selection';
+import { RotateTool } from '../src/tools/rotate-tool';
+import { ScaleTool } from '../src/tools/scale-tool';
+import { SphereSelection } from '../src/tools/sphere-selection';
+import { ToolManager } from '../src/tools/tool-manager';
+import { registerTransformHandlerEvents } from '../src/transform-handler';
+import { EditorUI } from '../src/ui/editor';
+import { initLLM } from './llm/integration';
+import { Minimap } from './minimap/minimap';
 
 declare global {
     interface LaunchParams {
@@ -44,34 +45,20 @@ declare global {
 }
 
 const getURLArgs = () => {
-    // extract settings from command line in non-prod builds only
-    const config = {};
-
+    const config = {} as any;
     const apply = (key: string, value: string) => {
         let obj: any = config;
         key.split('.').forEach((k, i, a) => {
-            if (i === a.length - 1) {
-                obj[k] = value;
-            } else {
-                if (!obj.hasOwnProperty(k)) {
-                    obj[k] = {};
-                }
-                obj = obj[k];
-            }
+            if (i === a.length - 1) obj[k] = value; else { if (!obj.hasOwnProperty(k)) obj[k] = {}; obj = obj[k]; }
         });
     };
-
     const params = new URLSearchParams(window.location.search.slice(1));
-    params.forEach((value: string, key: string) => {
-        apply(key, value);
-    });
-
+    params.forEach((value: string, key: string) => apply(key, value));
     return config;
 };
 
 const initShortcuts = (events: Events) => {
     const shortcuts = new Shortcuts(events);
-
     shortcuts.register(['Delete', 'Backspace'], { event: 'select.delete' });
     shortcuts.register(['Escape'], { event: 'tool.deactivate' });
     shortcuts.register(['Tab'], { event: 'selection.next' });
@@ -98,138 +85,59 @@ const initShortcuts = (events: Events) => {
     shortcuts.register(['M', 'm'], { event: 'camera.toggleMode' });
     shortcuts.register(['D', 'd'], { event: 'dataPanel.toggle' });
     shortcuts.register([' '], { event: 'camera.toggleOverlay' });
-
     return shortcuts;
 };
 
 const main = async () => {
-    // root events object
     const events = new Events();
     initLLM(events);
-
-    // llm.sendMessage 由 mycode/llm/integration.ts 注册
-
-    // url
     const url = new URL(window.location.href);
-
-    // edit history
     const editHistory = new EditHistory(events);
-
-    // editor ui
     const editorUI = new EditorUI(events);
-
-    // create the graphics device
     const graphicsDevice = await createGraphicsDevice(editorUI.canvas, {
-        deviceTypes: ['webgl2'],
-        antialias: false,
-        depth: false,
-        stencil: false,
-        xrCompatible: false,
-        powerPreference: 'high-performance'
+        deviceTypes: ['webgl2'], antialias: false, depth: false, stencil: false, xrCompatible: false, powerPreference: 'high-performance'
     });
-
-    const overrides = [
-        getURLArgs()
-    ];
-
-    // resolve scene config
+    const overrides = [ getURLArgs() ];
     const sceneConfig = getSceneConfig(overrides);
+    const scene = new Scene(events, sceneConfig, editorUI.canvas, graphicsDevice);
 
-    // construct the manager
-    const scene = new Scene(
-        events,
-        sceneConfig,
-        editorUI.canvas,
-        graphicsDevice
-    );
+    new Minimap(events, scene);
 
-    // colors
     const bgClr = new Color();
     const selectedClr = new Color();
     const unselectedClr = new Color();
     const lockedClr = new Color();
+    const setClr = (target: Color, value: Color, event: string) => { if (!target.equals(value)) { target.copy(value); events.fire(event, target); } };
+    const setBgClr = (clr: Color) => setClr(bgClr, clr, 'bgClr');
+    const setSelectedClr = (clr: Color) => setClr(selectedClr, clr, 'selectedClr');
+    const setUnselectedClr = (clr: Color) => setClr(unselectedClr, clr, 'unselectedClr');
+    const setLockedClr = (clr: Color) => setClr(lockedClr, clr, 'lockedClr');
 
-    const setClr = (target: Color, value: Color, event: string) => {
-        if (!target.equals(value)) {
-            target.copy(value);
-            events.fire(event, target);
-        }
-    };
+    events.on('setBgClr', setBgClr);
+    events.on('setSelectedClr', setSelectedClr);
+    events.on('setUnselectedClr', setUnselectedClr);
+    events.on('setLockedClr', setLockedClr);
+    events.function('bgClr', () => bgClr);
+    events.function('selectedClr', () => selectedClr);
+    events.function('unselectedClr', () => unselectedClr);
+    events.function('lockedClr', () => lockedClr);
+    events.on('bgClr', (clr: Color) => { const cnv = (v: number) => `${Math.max(0, Math.min(255, (v * 255))).toFixed(0)}`; document.body.style.backgroundColor = `rgba(${cnv(clr.r)},${cnv(clr.g)},${cnv(clr.b)},1)`; });
+    events.on('selectedClr', () => { scene.forceRender = true; });
+    events.on('unselectedClr', () => { scene.forceRender = true; });
+    events.on('lockedClr', () => { scene.forceRender = true; });
 
-    const setBgClr = (clr: Color) => {
-        setClr(bgClr, clr, 'bgClr');
-    };
-    const setSelectedClr = (clr: Color) => {
-        setClr(selectedClr, clr, 'selectedClr');
-    };
-    const setUnselectedClr = (clr: Color) => {
-        setClr(unselectedClr, clr, 'unselectedClr');
-    };
-    const setLockedClr = (clr: Color) => {
-        setClr(lockedClr, clr, 'lockedClr');
-    };
-
-    events.on('setBgClr', (clr: Color) => {
-        setBgClr(clr);
-    });
-    events.on('setSelectedClr', (clr: Color) => {
-        setSelectedClr(clr);
-    });
-    events.on('setUnselectedClr', (clr: Color) => {
-        setUnselectedClr(clr);
-    });
-    events.on('setLockedClr', (clr: Color) => {
-        setLockedClr(clr);
-    });
-
-    events.function('bgClr', () => {
-        return bgClr;
-    });
-    events.function('selectedClr', () => {
-        return selectedClr;
-    });
-    events.function('unselectedClr', () => {
-        return unselectedClr;
-    });
-    events.function('lockedClr', () => {
-        return lockedClr;
-    });
-
-    events.on('bgClr', (clr: Color) => {
-        const cnv = (v: number) => `${Math.max(0, Math.min(255, (v * 255))).toFixed(0)}`;
-        document.body.style.backgroundColor = `rgba(${cnv(clr.r)},${cnv(clr.g)},${cnv(clr.b)},1)`;
-    });
-    events.on('selectedClr', (clr: Color) => {
-        scene.forceRender = true;
-    });
-    events.on('unselectedClr', (clr: Color) => {
-        scene.forceRender = true;
-    });
-    events.on('lockedClr', (clr: Color) => {
-        scene.forceRender = true;
-    });
-
-    // initialize colors from application config
-    const toColor = (value: { r: number, g: number, b: number, a: number }) => {
-        return new Color(value.r, value.g, value.b, value.a);
-    };
+    const toColor = (v: { r:number,g:number,b:number,a:number }) => new Color(v.r, v.g, v.b, v.a);
     setBgClr(toColor(sceneConfig.bgClr));
     setSelectedClr(toColor(sceneConfig.selectedClr));
     setUnselectedClr(toColor(sceneConfig.unselectedClr));
     setLockedClr(toColor(sceneConfig.lockedClr));
 
-    // create the mask selection canvas
     const maskCanvas = document.createElement('canvas');
-    const maskContext = maskCanvas.getContext('2d');
+    const maskContext = maskCanvas.getContext('2d')!;
     maskCanvas.setAttribute('id', 'mask-canvas');
     maskContext.globalCompositeOperation = 'copy';
+    const mask = { canvas: maskCanvas, context: maskContext };
 
-    const mask = {
-        canvas: maskCanvas,
-        context: maskContext
-    };
-
-    // tool manager
     const toolManager = new ToolManager(events);
     toolManager.register('rectSelection', new RectSelection(events, editorUI.toolsContainer.dom));
     toolManager.register('brushSelection', new BrushSelection(events, editorUI.toolsContainer.dom, mask));
@@ -242,10 +150,8 @@ const main = async () => {
     toolManager.register('rotate', new RotateTool(events, scene));
     toolManager.register('scale', new ScaleTool(events, scene));
     toolManager.register('measure', new MeasureTool(events, scene, editorUI.toolsContainer.dom, editorUI.canvasContainer));
-
     editorUI.toolsContainer.dom.appendChild(maskCanvas);
-
-    window.scene = scene;
+    (window as any).scene = scene;
 
     registerEditorEvents(events, editHistory, scene);
     registerSelectionEvents(events, scene);
@@ -256,45 +162,39 @@ const main = async () => {
     registerPublishEvents(events);
     registerDocEvents(scene, events);
     registerRenderEvents(scene, events);
-    initShortcuts(events);
+    const shortcuts = initShortcuts(events);
     initFileHandler(scene, events, editorUI.appContainer.dom);
 
-    // load async models
-    scene.start();
+    // override: set first-person initial focal point to (0.5, 0, 0.5)
+    events.on('camera.fps', () => {
+        const minZoom = scene.config.controls.minZoom;
+        scene.camera.setFocalPoint(new Vec3(0.25, 0, 0.25), 0);
+        scene.camera.setDistance(minZoom, 0);
+    });
 
-    // handle load params
+    scene.start();
     const loadList = url.searchParams.getAll('load');
     for (const value of loadList) {
         const decoded = decodeURIComponent(value);
-        await events.invoke('import', [{
-            filename: decoded.split('/').pop(),
-            url: decoded
-        }]);
+        await events.invoke('import', [{ filename: decoded.split('/').pop(), url: decoded }]);
     }
-
-    // handle OS-based file association in PWA mode
     if ('launchQueue' in window) {
         window.launchQueue.setConsumer(async (launchParams: LaunchParams) => {
             for (const file of launchParams.files) {
-                await events.invoke('import', [{
-                    filename: file.name,
-                    contents: await file.getFile()
-                }]);
+                await events.invoke('import', [{ filename: file.name, contents: await file.getFile() }]);
             }
         });
     }
-
     if (loadList.length === 0) {
         try {
-            const res = await fetch('./point_cloud_playroom.ply', { method: 'HEAD' });
+            const url = 'data/point_cloud-mydata-room5.ply';
+            //const url = 'data/full_pcd.ply';
+            const res = await fetch(url, { method: 'HEAD' });
             if (res.ok) {
-                await events.invoke('import', [{
-                    filename: 'point_cloud_playroom.ply',
-                    url: './point_cloud_playroom.ply'
-                }]);
+                //await events.invoke('import', [{ filename: 'full_pcd.ply', url }]);
+                await events.invoke('import', [{ filename: 'point_cloud-mydata-room5.ply', url }]);
             }
-        } catch (e) {
-        }
+        } catch (e) {}
     }
 };
 

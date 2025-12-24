@@ -202,6 +202,8 @@ const registerEditorEvents = (events: Events, editHistory: EditHistory, scene: S
         }
     });
 
+    let isFPS = false;
+
     events.on('camera.reset', () => {
         const { initialAzim, initialElev, initialZoom } = scene.config.controls;
         const x = Math.sin(initialAzim * Math.PI / 180) * Math.cos(initialElev * Math.PI / 180);
@@ -210,6 +212,15 @@ const registerEditorEvents = (events: Events, editHistory: EditHistory, scene: S
         const zoom = initialZoom;
 
         scene.camera.setPose(new Vec3(x * zoom, y * zoom, z * zoom), new Vec3(0, 0, 0));
+        isFPS = false;
+    });
+
+    events.on('camera.fps', () => {
+        const minZoom = scene.config.controls.minZoom;
+        scene.camera.setFocalPoint(new Vec3(0, 0, 0), 0);
+        scene.camera.setAzimElev(0, 0, 0);
+        scene.camera.setDistance(minZoom, 0);
+        isFPS = true;
     });
 
     // handle camera align events
@@ -626,6 +637,10 @@ const registerEditorEvents = (events: Events, editHistory: EditHistory, scene: S
         setViewBands(value);
     });
 
+    events.function('camera.isFPS', () => {
+        return isFPS;
+    });
+
     events.function('camera.getPose', () => {
         const camera = scene.camera;
         const position = camera.entity.getPosition();
@@ -637,7 +652,23 @@ const registerEditorEvents = (events: Events, editHistory: EditHistory, scene: S
     });
 
     events.on('camera.setPose', (pose: { position: Vec3, target: Vec3 }, speed = 1) => {
-        scene.camera.setPose(pose.position, pose.target, speed);
+        if (isFPS) {
+            const p = scene.camera.entity.getPosition();
+            const dx = pose.target.x - p.x;
+            const dy = pose.target.y - p.y;
+            const dz = pose.target.z - p.z;
+            const l = Math.sqrt(dx * dx + dy * dy + dz * dz);
+            if (l > 1e-6) {
+                const azim = Math.atan2(-dx / l, -dz / l) * 180 / Math.PI;
+                const elev = Math.asin(dy / l) * 180 / Math.PI;
+                const fp = scene.camera.focalPoint;
+                scene.camera.setFocalPoint(fp, speed);
+                scene.camera.setAzimElev(azim, elev, speed);
+                scene.camera.setDistance(scene.config.controls.minZoom, 0);
+            }
+        } else {
+            scene.camera.setPose(pose.position, pose.target, speed);
+        }
     });
 
     // hack: fire events to initialize UI

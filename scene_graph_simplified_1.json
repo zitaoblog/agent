@@ -1,0 +1,415 @@
+{
+  "nodes": [
+    {
+      "id": 1,
+      "category": "Desk",
+      "caption": "A desk",
+      "center": [
+        1.862,
+        -0.95,
+        3.958
+      ]
+    },
+    {
+      "id": 2,
+      "category": "Book",
+      "caption": "A book",
+      "center": [
+        -1.612,
+        2.756,
+        3.162
+      ]
+    },
+    {
+      "id": 3,
+      "category": "Shelf",
+      "caption": "A shelf",
+      "center": [
+        -1.398,
+        -1.713,
+        4.27
+      ]
+    },
+    {
+      "id": 4,
+      "category": "Monitor",
+      "caption": "A monitor",
+      "center": [
+        1.805,
+        -2.831,
+        4.409
+      ]
+    },
+    {
+      "id": 5,
+      "category": "Ceiling",
+      "caption": "A ceiling",
+      "center": [
+        -0.418,
+        -3.83,
+        -1.116
+      ]
+    },
+    {
+      "id": 6,
+      "category": "Table",
+      "caption": "A table",
+      "center": [
+        3.087,
+        3.026,
+        0.642
+      ]
+    },
+    {
+      "id": 7,
+      "category": "Cabinet",
+      "caption": "A cabinet",
+      "center": [
+        -4.536,
+        3.018,
+        2.434
+      ]
+    },
+    {
+      "id": 8,
+      "category": "Box",
+      "caption": "A box",
+      "center": [
+        -1.899,
+        2.79,
+        3.253
+      ]
+    },
+    {
+      "id": 9,
+      "category": "Rug",
+      "caption": "A rug",
+      "center": [
+        -2.486,
+        2.927,
+        3.037
+      ]
+    },
+    {
+      "id": 10,
+      "category": "Window",
+      "caption": "A window",
+      "center": [
+        4.171,
+        0.828,
+        5.731
+      ]
+    },
+    {
+      "id": 11,
+      "category": "Wall",
+      "caption": "A wall",
+      "center": [
+        -4.549,
+        -0.243,
+        1.984
+      ]
+    },
+    {
+      "id": 12,
+      "category": "Door",
+      "caption": "A door",
+      "center": [
+        -1.514,
+        3.505,
+        -3.689
+      ]
+    },
+    {
+      "id": 13,
+      "category": "Rocket",
+      "caption": "A small rocket in a black background.",
+      "center": [
+        1.829,
+        -2.061,
+        -3.48
+      ]
+    },
+    {
+      "id": 14,
+      "category": "Curtain",
+      "caption": "A yellow curtain hanging in front of a white wall.",
+      "center": [
+        5.025,
+        -0.803,
+        1.827
+      ]
+    },
+    {
+      "id": 15,
+      "category": "Painting",
+      "caption": "A small square painting with a black background and a yellow border.",
+      "center": [
+        4.53,
+        -0.933,
+        -4.105
+      ]
+    },
+    {
+      "id": 16,
+      "category": "Letter",
+      "caption": "A red letter 'S' on a purple background.",
+      "center": [
+        3.574,
+        2.769,
+        3.291
+      ]
+    },
+    {
+      "id": 17,
+      "category": "Toy",
+      "caption": "A yellow toy car.",
+      "center": [
+        1.217,
+        4.203,
+        0.202
+      ]
+    },
+    {
+      "id": 18,
+      "category": "Chair",
+      "caption": "A red chair with a patterned cushion.",
+      "center": [
+        1.812,
+        2.214,
+        3.541
+      ]
+    },
+    {
+      "id": 19,
+      "category": "Light",
+      "caption": "A tall, thin, white light fixture with a rectangular shape.",
+      "center": [
+        -1.338,
+        -2.131,
+        -3.35
+      ]
+    },
+    {
+      "id": 20,
+      "category": "Floor",
+      "caption": "A yellow squash on the floor.",
+      "center": [
+        -1.305,
+        4.726,
+        -0.982
+      ]
+    },
+    {
+      "id": 21,
+      "category": "Stroller",
+      "caption": "A black and white stroller with a blue blanket.",
+      "center": [
+        -4.823,
+        2.67,
+        0.609
+      ]
+    },
+    {
+      "id": 22,
+      "category": "Light fixture",
+      "caption": "A hanging light fixture with a modern design, featuring a combination of white and gold colors, and a sleek, minimalist aesthetic.",
+      "center": [
+        -0.594,
+        -0.823,
+        -5.572
+      ]
+    },
+    {
+      "id": 23,
+      "category": "Carpet",
+      "caption": "A colorful carpet with a geometric pattern.",
+      "center": [
+        -2.095,
+        3.442,
+        1.948
+      ]
+    },
+    {
+      "id": 24,
+      "category": "Blanket",
+      "caption": "A red blanket with a geometric pattern.",
+      "center": [
+        2.262,
+        2.124,
+        3.476
+      ]
+    },
+    {
+      "id": 25,
+      "category": "Mouse",
+      "caption": "A black and white mouse.",
+      "center": [
+        -4.739,
+        -1.711,
+        0.044
+      ]
+    },
+    {
+      "id": 26,
+      "category": "Keyboard",
+      "caption": "A black keyboard on a desk.",
+      "center": [
+        -2.72,
+        0.548,
+        4.865
+      ]
+    },
+    {
+      "id": 27,
+      "category": "Paper",
+      "caption": "A white paper tube.",
+      "center": [
+        -0.449,
+        4.155,
+        0.414
+      ]
+    },
+    {
+      "id": 28,
+      "category": "Furniture",
+      "caption": "A wooden chair with a brown color and a simple design.",
+      "center": [
+        -4.303,
+        2.673,
+        -4.091
+      ]
+    },
+    {
+      "id": 29,
+      "category": "Tire",
+      "caption": "A black tire with a star-shaped hubcap.",
+      "center": [
+        -6.124,
+        3.978,
+        -0.378
+      ]
+    },
+    {
+      "id": 30,
+      "category": "Brake",
+      "caption": "A small, green leaf with a brown stem.",
+      "center": [
+        -6.312,
+        0.87,
+        -0.775
+      ]
+    },
+    {
+      "id": 31,
+      "category": "Wooden railing",
+      "caption": "A wooden railing in front of a wall.",
+      "center": [
+        -2.476,
+        1.669,
+        -4.529
+      ]
+    },
+    {
+      "id": 32,
+      "category": "Frame",
+      "caption": "A black and white photo of a frame.",
+      "center": [
+        4.742,
+        0.846,
+        0.135
+      ]
+    },
+    {
+      "id": 33,
+      "category": "Stairs",
+      "caption": "A set of stairs with a wooden railing.",
+      "center": [
+        2.603,
+        2.746,
+        3.326
+      ]
+    },
+    {
+      "id": 34,
+      "category": "Tissue",
+      "caption": "A white tissue box with a plastic lid.",
+      "center": [
+        0.89,
+        1.988,
+        4.863
+      ]
+    },
+    {
+      "id": 35,
+      "category": "Wall Light",
+      "caption": "A wall light with three white bulbs.",
+      "center": [
+        -0.673,
+        -3.896,
+        -0.037
+      ]
+    },
+    {
+      "id": 36,
+      "category": "Staircase",
+      "caption": "A wooden staircase with a white light fixture hanging from the ceiling.",
+      "center": [
+        -2.505,
+        -1.751,
+        -5.988
+      ]
+    },
+    {
+      "id": 37,
+      "category": "Wire",
+      "caption": "A rectangular wire object with a black background.",
+      "center": [
+        1.726,
+        -0.678,
+        4.742
+      ]
+    },
+    {
+      "id": 38,
+      "category": "Railing",
+      "caption": "A wooden railing with a white light fixture hanging from it.",
+      "center": [
+        -1.221,
+        1.358,
+        -4.695
+      ]
+    },
+    {
+      "id": 39,
+      "category": "Papers",
+      "caption": "A green paper with white text on a wooden table.",
+      "center": [
+        -0.456,
+        -0.837,
+        3.546
+      ]
+    },
+    {
+      "id": 40,
+      "category": "Magazines",
+      "caption": "A magazine with a picture of a person on the cover.",
+      "center": [
+        -0.701,
+        -1.333,
+        4.219
+      ]
+    },
+    {
+      "id": 41,
+      "category": "Binders",
+      "caption": "A black binder with a white label.",
+      "center": [
+        -1.717,
+        -0.929,
+        4.463
+      ]
+    }
+  ],
+  "relations": []
+}
